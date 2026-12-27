@@ -1,0 +1,12 @@
+{
+  "name": "faultbench-lab",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Interactive API & AI resilience oscilloscope, chaos fault-injection workbench, and middleware code synthesizer",
+  "scripts": {
+    "start": "node server/app.mjs",
+    "test": "node --test tests/workbench.test.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {}
+}

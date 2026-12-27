@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="aluminum">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>FaultBench // Distributed Resilience Oscilloscope &amp; Middleware Synthesizer</title>
+  <meta name="description" content="Hardware-style chaos workbench for web & AI engineers: inject 503 spikes and brownouts, watch retry storms collapse on a dual-channel oscilloscope, and export calibrated TypeScript/Python resilience middleware.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div class="chassis">
+    <header class="masthead reveal-item" style="--i:0">
+      <div class="brand-cluster">
+        <div class="model-badge" aria-hidden="true">FB-01</div>
+        <div>
+          <div class="kicker">PALO ALTO WORKBENCH // DISTRIBUTED FAULT INSTRUMENT</div>
+          <h1>FaultBench</h1>
+        </div>
+      </div>
+
+      <div class="masthead-controls">
+        <div class="status-strip" aria-live="polite">
+          <span class="led" id="breakerLed"></span>
+          <span class="mono-readout" id="breakerReadout">BREAKER: CLOSED</span>
+        </div>
+        <button id="btnAudio" class="hw-btn" type="button" aria-pressed="false">SOUND: OFF</button>
+        <button id="btnPause" class="hw-btn" type="button">PAUSE</button>
+        <button id="btnChassisTheme" class="hw-btn" type="button">FINISH: ALUMINUM</button>
+      </div>
+    </header>
+
+    <section class="preset-deck reveal-item" style="--i:1" aria-label="Benchmark failure profiles">
+      <div class="deck-label">BENCH PRESETS</div>
+      <div class="preset-track" id="presetTrack" role="tablist"></div>
+      <p class="preset-note" id="presetNote"></p>
+    </section>
+
+    <section class="patchboard reveal-item" style="--i:2" aria-label="Interactive Resilience Signal Chain">
+      <div class="patch-node static-node">
+        <span class="node-idx">IN</span>
+        <strong id="nodeInRps">95 RPS</strong>
+        <span class="node-sub">Client Burst</span>
+      </div>
+      <span class="patch-wire" aria-hidden="true"></span>
+
+      <button class="patch-node toggle-node" id="patchRate" type="button">
+        <span class="node-idx">M1 // BUCKET</span>
+        <strong>Rate Limiter</strong>
+        <span class="node-state" id="stateRate">BYPASSED</span>
+      </button>
+      <span class="patch-wire" aria-hidden="true"></span>
+
+      <button class="patch-node toggle-node" id="patchJitter" type="button">
+        <span class="node-idx">M2 // BACKOFF</span>
+        <strong>Full Jitter</strong>
+        <span class="node-state" id="stateJitter">OFF (STORM)</span>
+      </button>
+      <span class="patch-wire" aria-hidden="true"></span>
+
+      <button class="patch-node toggle-node" id="patchBreaker" type="button">
+        <span class="node-idx">M3 // FSM GATE</span>
+        <strong>Circuit Breaker</strong>
+        <span class="node-state" id="stateBreaker">BYPASSED</span>
+      </button>
+      <span class="patch-wire" aria-hidden="true"></span>
+
+      <button class="patch-node toggle-node" id="patchFallback" type="button">
+        <span class="node-idx">M4 // FAILOVER</span>
+        <strong>Fast Fallback</strong>
+        <span class="node-state" id="stateFallback">OFF</span>
+      </button>
+    </section>
+
+    <main class="bench-grid">
+      <section class="plate scope-plate interactive-card reveal-item" style="--i:3" aria-label="Dual-Channel Telemetry Oscilloscope">
+        <div class="plate-head">
+          <div>
+            <span class="kicker">DUAL-TRACE TELEMETRY SCOPE (CH-A LATENCY // CH-B AMPLIFICATION)</span>
+            <h2>Live Resilience Waveform</h2>
+          </div>
+          <div class="anomaly-tag" id="anomalyBanner" hidden>FAULT ACTIVE</div>
+        </div>
+
+        <div class="kpi-bank">
+          <div class="meter-well">
+            <span class="meter-lbl">USER SUCCESS</span>
+            <strong class="meter-val" id="kpiSuccess">0.0%</strong>
+            <span class="meter-sub" id="kpiSavedSub">0 fallback rescues</span>
+          </div>
+          <div class="meter-well">
+            <span class="meter-lbl">P95 LATENCY</span>
+            <strong class="meter-val" id="kpiP95">0 ms</strong>
+            <span class="meter-sub" id="kpiP50Sub">P50: 0 ms</span>
+          </div>
+          <div class="meter-well">
+            <span class="meter-lbl">RETRY AMP</span>
+            <strong class="meter-val" id="kpiAmp">1.00x</strong>
+            <span class="meter-sub">Upstream load ratio</span>
+          </div>
+          <div class="meter-well">
+            <span class="meter-lbl">DROPPED / 5XX</span>
+            <strong class="meter-val" id="kpiFailed">0</strong>
+            <span class="meter-sub" id="kpiShedSub">0 rate-shed</span>
+          </div>
+        </div>
+
+        <div class="scope-bezel">
+          <canvas id="scopeCanvas" width="880" height="330" aria-label="Real-time P95 latency and retry amplification oscilloscope"></canvas>
+          <div class="scope-ReadoutBar" id="scopeHoverReadout">Hover scope trace to inspect historical tick telemetry &middot; CH-A: Vermilion (P95 ms) &middot; CH-B: Emerald (Availability %) &amp; Amber (Retry Amp x)</div>
+        </div>
+
+        <div class="chaos-tray" role="group" aria-label="Fault injection triggers">
+          <span class="tray-lbl">INJECT FAULT:</span>
+          <button class="chaos-btn" data-fault="outage_503" type="button">! 503 Outage Spike</button>
+          <button class="chaos-btn" data-fault="traffic_4x" type="button">! 4x Traffic Surge</button>
+          <button class="chaos-btn" data-fault="brownout_3s" type="button">! 2.4s Tail Brownout</button>
+          <button class="hw-btn reset-btn" id="btnResetSim" type="button">Zero Counters</button>
+        </div>
+      </section>
+
+      <aside class="plate controls-plate interactive-card reveal-item" style="--i:4" aria-label="Vernier Calibration Controls">
+        <div class="plate-head">
+          <div>
+            <span class="kicker">VERNIER CALIBRATION</span>
+            <h2>Parameter Dials</h2>
+          </div>
+          <button class="hw-btn hw-btn-accent" id="btnQuickHarden" type="button">Engage All Guards</button>
+        </div>
+
+        <div class="sliders-stack">
+          <div class="dial-row">
+            <div class="dial-top"><label for="slRps">Incoming Load</label><output id="outRps" for="slRps">95 RPS</output></div>
+            <input id="slRps" type="range" min="20" max="320" step="5" value="95">
+          </div>
+
+          <div class="dial-row">
+            <div class="dial-top"><label for="slFault">Upstream 503 Fault Rate</label><output id="outFault" for="slFault">45%</output></div>
+            <input id="slFault" type="range" min="0" max="85" step="1" value="45">
+          </div>
+
+          <div class="dial-row">
+            <div class="dial-top"><label for="slTimeout">Request Timeout Cutoff</label><output id="outTimeout" for="slTimeout">1800 ms</output></div>
+            <input id="slTimeout" type="range" min="150" max="2500" step="50" value="1800">
+          </div>
+
+          <div class="dial-row">
+            <div class="dial-top"><label for="slRetries">Max Retries per Call</label><output id="outRetries" for="slRetries">3x</output></div>
+            <input id="slRetries" type="range" min="0" max="4" step="1" value="3">
+          </div>
+
+          <div class="dial-row">
+            <div class="dial-top"><label for="slTrip">Breaker Trip Failure %</label><output id="outTrip" for="slTrip">40%</output></div>
+            <input id="slTrip" type="range" min="15" max="75" step="5" value="40">
+          </div>
+
+          <div class="dial-row">
+            <div class="dial-top"><label for="slLimit">Token-Bucket Ceiling</label><output id="outLimit" for="slLimit">140 RPS</output></div>
+            <input id="slLimit" type="range" min="40" max="280" step="10" value="140">
+          </div>
+        </div>
+
+        <div class="switches-grid">
+          <label class="toggle-row" for="swJitter">
+            <span>Exponential Full Jitter</span>
+            <input id="swJitter" type="checkbox" switch>
+          </label>
+          <label class="toggle-row" for="swBreaker">
+            <span>3-State Circuit Breaker</span>
+            <input id="swBreaker" type="checkbox" switch>
+          </label>
+          <label class="toggle-row" for="swRate">
+            <span>Token-Bucket Shedding</span>
+            <input id="swRate" type="checkbox" switch>
+          </label>
+          <label class="toggle-row" for="swFallback">
+            <span>Stale / Lite Fallback</span>
+            <input id="swFallback" type="checkbox" switch>
+          </label>
+        </div>
+      </aside>
+    </main>
+
+    <section class="plate drawer-plate interactive-card reveal-item" style="--i:5" aria-label="Synthesized Middleware and Lab Notes">
+      <div class="drawer-bar">
+        <div class="drawer-tabs" role="tablist" aria-label="Output panels">
+          <button class="dtab active" role="tab" aria-selected="true" data-dtab="codegen" type="button">01 / Synthesized Middleware</button>
+          <button class="dtab" role="tab" aria-selected="false" data-dtab="notes" type="button">02 / First-Test Iteration Log</button>
+          <button class="dtab" role="tab" aria-selected="false" data-dtab="advisor" type="button">03 / Gemini Chaos Advisor</button>
+        </div>
+
+        <div class="codegen-actions" id="codegenActions">
+          <select id="codeLang" class="hw-select" aria-label="Target language">
+            <option value="typescript">TypeScript (fetch)</option>
+            <option value="python">Python (httpx)</option>
+          </select>
+          <button id="btnCopyCode" class="hw-btn" type="button">Copy Wrapper</button>
+          <button id="btnDownloadCode" class="hw-btn hw-btn-accent" type="button">Download File</button>
+        </div>
+      </div>
+
+      <div class="drawer-pane active" id="dpane-codegen" role="tabpanel" tabindex="-1">
+        <pre class="code-well" id="codeOutput"></pre>
+      </div>
+
+      <div class="drawer-pane" id="dpane-notes" role="tabpanel" tabindex="-1" hidden>
+        <div class="notes-grid">
+          <article class="note-box">
+            <span class="kicker">WHAT OUR FIRST TEST BROKE</span>
+            <h3>Naive Retries Triggered a 2.3x Retry Storm</h3>
+            <p>On our first bench run, enabling 3 fixed-interval retries against a 45% upstream 503 rate didn't heal requests — synchronized retries multiplied upstream traffic to <strong>2.32x baseline</strong> and pushed P95 latency past <strong>1,900 ms</strong>.</p>
+          </article>
+          <article class="note-box">
+            <span class="kicker">DESIGN CHOICE &amp; ITERATION</span>
+            <h3>Adding Channel-B Amplification + Half-Open Probes</h3>
+            <p>After seeing that cascade, we added the Retry Amplification trace directly onto Channel B, wired AWS-style Full Jitter (`random(0, cap)`), and added a single-request `HALF_OPEN` canary probe so the circuit heals automatically once the upstream recovers.</p>
+          </article>
+        </div>
+      </div>
+
+      <div class="drawer-pane" id="dpane-advisor" role="tabpanel" tabindex="-1" hidden>
+        <div class="advisor-box">
+          <p class="advisor-desc">FaultBench runs 100% locally in your browser. Optionally paste a Gemini API key (kept only in memory) to let <code>gemini-helium</code> inspect your live 72-tick telemetry trace and suggest tighter timeout/breaker thresholds.</p>
+          <div class="advisor-controls">
+            <input id="geminiKeyField" class="hw-input" type="password" placeholder="Optional Gemini API Key (AIza...)">
+            <button id="btnRunAdvisor" class="hw-btn hw-btn-accent" type="button">Analyze Live Trace</button>
+          </div>
+          <div id="advisorOutput" class="advisor-reply" hidden></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="foot-strip">
+      <span>FAULTBENCH // SILICON VALLEY BUILDATHON PROTOTYPE (MIT)</span>
+      <span>SPACE GROTESK + IBM PLEX + JETBRAINS MONO // ZERO EXTERNAL DEPS</span>
+    </footer>
+  </div>
+
+  <script type="module" src="./app.mjs"></script>
+</body>
+</html>
