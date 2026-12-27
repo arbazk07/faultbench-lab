@@ -209,7 +209,7 @@ function drawOscilloscope() {
 
   // CH-A (Top: 0..midY): P95 Latency vs Timeout Cutoff
   const maxLatScale = 2600;
-  const yLat = (ms) => midY - 12 - (Math.min(maxLatScale, ms) / maxLatScale) * (midY - 28);
+  const yLat = (ms) => midY - 12 - (Math.min(maxLatScale, ms) / maxLatScale) * (midY - 42);
 
   // Timeout threshold dashed line
   const cutY = yLat(sim.config.timeoutMs);
@@ -230,8 +230,8 @@ function drawOscilloscope() {
   ctx.stroke();
 
   // CH-B (Bottom: midY..H): Availability % (green) & Retry Amplification 1.0x..3.2x (amber)
-  const yPct = (pct) => H - 12 - (Math.max(0, Math.min(100, pct)) / 100) * (H - midY - 26);
-  const yAmp = (amp) => H - 12 - (Math.max(0, Math.min(3.2, amp - 0.8)) / 2.4) * (H - midY - 26);
+  const yPct = (pct) => H - 12 - (Math.max(0, Math.min(100, pct)) / 100) * (H - midY - 38);
+  const yAmp = (amp) => H - 12 - (Math.max(0, Math.min(3.2, amp - 0.8)) / 2.4) * (H - midY - 38);
 
   ctx.strokeStyle = "#34d399";
   ctx.lineWidth = 2.2;
