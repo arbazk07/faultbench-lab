@@ -1,5 +1,7 @@
 # FaultBench
 
+![FaultBench Resilience Oscilloscope & Chaos Workbench](./assets/screenshot.png)
+
 Retry loops look harmless in code review. Then an upstream LLM or payment API starts throwing `503` errors under load, and three unjittered retries multiply outbound traffic until your entire service falls over.
 
 I built FaultBench for the Silicon Valley Buildathon to give web and AI engineers a physical-style test instrument for distributed failure modes. Instead of guessing timeout numbers in production, you wire resilience guards onto a signal patchboard, inject live traffic spikes or brownouts, watch how tail latency reacts on a dual-trace oscilloscope, and export calibrated TypeScript or Python middleware in one click.
